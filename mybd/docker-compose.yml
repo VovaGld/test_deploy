@@ -3,18 +3,18 @@ version: '3.8'
 services:
   # MySQL Database
   db:
-    image: mysql:8.0
-    container_name: solar_mysql
+    image: postgres:15
+    container_name: solar_postgres
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-123456789}
-      MYSQL_DATABASE: ${DB_NAME:-new_solar}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-123456789}
+      POSTGRES_DATABASE: ${DB_NAME:-new_solar}
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD:-123456789}"]
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -30,10 +30,10 @@ services:
     restart: always
     environment:
       DB_HOST: db
-      DB_USER: root
+      DB_USER: postgres
       DB_PASSWORD: ${DB_PASSWORD:-123456789}
       DB_NAME: ${DB_NAME:-new_solar}
-      DB_PORT: 3306
+      DB_PORT: 5432
       SECRET_KEY: ${SECRET_KEY:-change-this-secret-key-in-production}
       FLASK_DEBUG: "false"
     ports:
@@ -47,7 +47,7 @@ services:
       - ./data.sql:/app/data.sql:ro
 
 volumes:
-  mysql_data:
+  postgres_data:
     driver: local
 
 networks:

@@ -1,4 +1,4 @@
-import mysql.connector
+import psycopg2
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from app.config import Config
@@ -25,16 +25,23 @@ def create_app():
     return app
 
 def create_database():
-    connection = mysql.connector.connect(
-        host=Config.DB_HOST,
-        user=Config.DB_USER,
-        password=Config.DB_PASSWORD,
-        port=Config.DB_PORT,
-    )
-    cursor = connection.cursor()
-    cursor.execute(f"CREATE DATABASE IF NOT EXISTS {Config.DB_NAME}")
-    cursor.close()
-    connection.close()
+    try:
+        connection = psycopg2.connect(
+            host=Config.DB_HOST,
+            user=Config.DB_USER,
+            password=Config.DB_PASSWORD,
+            port=Config.DB_PORT,
+        )
+        connection.autocommit = True
+        cursor = connection.cursor()
+        cursor.execute(f"CREATE DATABASE {Config.DB_NAME}")
+        cursor.close()
+        connection.close()
+        print(f"Database '{Config.DB_NAME}' created successfully.")
+    except psycopg2.errors.DuplicateDatabase:
+        print(f"Database '{Config.DB_NAME}' already exists.")
+    except Exception as e:
+        print(f"Error creating database: {e}")
 
 def create_tables(app):
     with app.app_context():  
@@ -43,7 +50,7 @@ def create_tables(app):
 def populate_data():
     sql_file_path = os.path.abspath('data.sql')
     if os.path.exists(sql_file_path):
-        connection = mysql.connector.connect(
+        connection = psycopg2.connect(
             host=Config.DB_HOST,
             user=Config.DB_USER,
             password=Config.DB_PASSWORD,
@@ -60,9 +67,12 @@ def populate_data():
                     try:
                         cursor.execute(statement)
                         connection.commit()
-                    except mysql.connector.Error as error:
+                    except psycopg2.Error as error:
                         print(f"Error executing SQL statement: {error}")
                         print(f"SQL statement: {statement}")
                         connection.rollback()
         cursor.close()
         connection.close()
+
+# Create the app instance for Gunicorn
+app = create_app()
